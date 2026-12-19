@@ -16,7 +16,6 @@ final class TeleprompterManager: ObservableObject {
     static let shared = TeleprompterManager()
 
     @Published private(set) var isPlaying = false
-    @Published private(set) var countdown: Int?
     @Published var offset: CGFloat = 0
 
     /// Height of the rendered script and of one line, reported by TeleprompterView.
@@ -25,7 +24,6 @@ final class TeleprompterManager: ObservableObject {
 
     private var timer: Timer?
     private var lastTick: CFTimeInterval?
-    private var countdownTask: Task<Void, Never>?
 
     private init() {}
 
@@ -33,7 +31,7 @@ final class TeleprompterManager: ObservableObject {
 
     /// While true, BoringViewModel.close() leaves the notch open.
     var holdsNotchOpen: Bool {
-        (isPlaying || countdown != nil) && Defaults[.teleprompterKeepOpen]
+        isPlaying && Defaults[.teleprompterKeepOpen]
     }
 
     var wordCount: Int {
@@ -61,37 +59,16 @@ final class TeleprompterManager: ObservableObject {
     // MARK: Controls
 
     func toggle() {
-        if isPlaying || countdown != nil {
+        if isPlaying {
             pause()
             return
         }
         guard wordCount > 0 else { return }
         if offset >= maxOffset - 1 { offset = 0 }
-
-        let seconds = Defaults[.teleprompterCountdown]
-        guard seconds > 0 else {
-            start()
-            return
-        }
-        countdown = seconds
-        countdownTask = Task { @MainActor [weak self] in
-            for remaining in stride(from: seconds - 1, through: 0, by: -1) {
-                try? await Task.sleep(for: .seconds(1))
-                guard let self, !Task.isCancelled else { return }
-                if remaining == 0 {
-                    self.countdown = nil
-                    self.start()
-                } else {
-                    self.countdown = remaining
-                }
-            }
-        }
+        start()
     }
 
     func pause() {
-        countdownTask?.cancel()
-        countdownTask = nil
-        countdown = nil
         isPlaying = false
         timer?.invalidate()
         timer = nil

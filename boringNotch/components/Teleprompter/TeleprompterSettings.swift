@@ -14,7 +14,6 @@ struct TeleprompterSettings: View {
     @Default(.teleprompterScript) var script
     @Default(.teleprompterWPM) var wpm
     @Default(.teleprompterFontSize) var fontSize
-    @Default(.teleprompterCountdown) var countdown
 
     private var wordCount: Int { TeleprompterManager.words(in: script) }
 
@@ -75,10 +74,6 @@ struct TeleprompterSettings: View {
                     Text("12")
                 } maximumValueLabel: {
                     Text("40")
-                }
-
-                Stepper(value: $countdown, in: 0...10) {
-                    Text(countdown == 0 ? "Countdown: off" : "Countdown: \(countdown) s")
                 }
             } header: {
                 Text("Scrolling")

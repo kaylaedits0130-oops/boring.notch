@@ -177,7 +177,6 @@ extension Defaults.Keys {
     static let teleprompterWPM = Key<Double>("teleprompterWPM", default: 130)
     static let teleprompterFontSize = Key<Double>("teleprompterFontSize", default: 22)
     static let teleprompterKeepOpen = Key<Bool>("teleprompterKeepOpen", default: true)
-    static let teleprompterCountdown = Key<Int>("teleprompterCountdown", default: 3)
 
     // MARK: Calendar
     static let calendarSelectionState = Key<CalendarSelectionState>("calendarSelectionState", default: .all)
