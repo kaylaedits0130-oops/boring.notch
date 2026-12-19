@@ -2,10 +2,13 @@
 //  TeleprompterView.swift
 //  boringNotch
 //
-//  The Teleprompter tab of the open notch: plain text scrolling up past a thin
-//  reading marker. A single quiet row of controls shows on hover or when paused.
+//  The Teleprompter tab of the open notch: centered, rounded text scrolling
+//  past a soft reading band in the middle. One quiet row of controls (play,
+//  speed, talk timer, time left) shows on hover or when paused. Scroll with
+//  the trackpad or mouse wheel to move the text by hand.
 //
 
+import AppKit
 import Defaults
 import SwiftUI
 
@@ -22,14 +25,14 @@ struct TeleprompterView: View {
     @Default(.teleprompterWPM) var wpm
     @Default(.teleprompterFontSize) var fontSize
     @State private var hovering = false
-
-    /// Distance from the top of the text area to the reading line.
-    private let readingLineY: CGFloat = 6
+    @State private var scrollMonitor: Any?
 
     private var lineSpacing: CGFloat { CGFloat(fontSize) * 0.2 }
 
     private var lineHeight: CGFloat {
-        let font = NSFont.systemFont(ofSize: CGFloat(fontSize), weight: .regular)
+        let base = NSFont.systemFont(ofSize: CGFloat(fontSize), weight: .medium)
+        let font = base.fontDescriptor.withDesign(.rounded)
+            .flatMap { NSFont(descriptor: $0, size: CGFloat(fontSize)) } ?? base
         return ceil(font.ascender - font.descender + font.leading) + lineSpacing
     }
 
@@ -49,8 +52,12 @@ struct TeleprompterView: View {
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onHover { hovering = $0 }
+        .onHover { inside in
+            hovering = inside
+            inside ? installScrollMonitor() : removeScrollMonitor()
+        }
         .onAppear { manager.lineHeight = lineHeight }
+        .onDisappear { removeScrollMonitor() }
         .onChange(of: fontSize) { manager.lineHeight = lineHeight }
         .onChange(of: script) { manager.restart() }
     }
@@ -58,28 +65,40 @@ struct TeleprompterView: View {
     // MARK: Script
 
     private var emptyState: some View {
-        Text("Copy your script, then press Paste.")
-            .font(.callout)
-            .foregroundStyle(.gray)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 8) {
+            Text("Add your script in Settings › Teleprompter,\nor copy it and paste here.")
+                .multilineTextAlignment(.center)
+                .font(.system(.callout, design: .rounded))
+                .foregroundStyle(.gray)
+            Button("Paste") { manager.pasteFromClipboard() }
+                .buttonStyle(PlainButtonStyle())
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.white.opacity(0.12)))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var scriptArea: some View {
         GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                // Reading marker
-                Rectangle()
-                    .fill(Color.white.opacity(0.5))
-                    .frame(width: 2, height: lineHeight - lineSpacing)
-                    .offset(y: readingLineY)
+            let readingLineY = max(0, (geo.size.height - lineHeight) / 2)
+
+            ZStack(alignment: .top) {
+                // Reading band in the middle
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.white.opacity(0.07))
+                    .frame(height: lineHeight)
+                    .offset(y: readingLineY - lineSpacing / 2)
 
                 Text(script)
-                    .font(.system(size: CGFloat(fontSize), weight: .regular))
+                    .font(.system(size: CGFloat(fontSize), weight: .medium, design: .rounded))
                     .lineSpacing(lineSpacing)
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 12)
+                    .padding(.horizontal, 12)
                     .background(
                         GeometryReader { textGeo in
                             Color.clear.preference(key: ScriptHeightKey.self, value: textGeo.size.height)
@@ -90,13 +109,14 @@ struct TeleprompterView: View {
                         manager.contentHeight = max(1, height)
                     }
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
             .clipped()
             .mask(
                 LinearGradient(
                     stops: [
-                        .init(color: .black, location: 0),
-                        .init(color: .black, location: 0.55),
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: 0.3),
+                        .init(color: .black, location: 0.7),
                         .init(color: .clear, location: 1)
                     ],
                     startPoint: .top, endPoint: .bottom
@@ -110,46 +130,41 @@ struct TeleprompterView: View {
     // MARK: Controls
 
     private var controls: some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 2) {
-                iconButton(isRunning ? "pause.fill" : "play.fill", help: "Play / pause") { manager.toggle() }
-                iconButton("backward.end", help: "Back to the start") { manager.restart() }
+        HStack(spacing: 2) {
+            iconButton(isRunning ? "pause.fill" : "play.fill", help: "Play / pause") { manager.toggle() }
 
-                Spacer(minLength: 8)
+            Spacer(minLength: 8)
 
-                iconButton("minus", help: "Slower") { manager.changeSpeed(by: -5) }
-                Text("\(Int(wpm)) wpm")
-                    .font(.system(size: 11))
-                    .monospacedDigit()
+            iconButton("minus", help: "Slower") { manager.changeSpeed(by: -5) }
+            label("\(Int(wpm)) wpm")
+            iconButton("plus", help: "Faster") { manager.changeSpeed(by: 5) }
+
+            Spacer(minLength: 8)
+
+            HStack(spacing: 4) {
+                Image(systemName: "timer")
+                    .font(.system(size: 10))
                     .foregroundStyle(.gray)
-                iconButton("plus", help: "Faster") { manager.changeSpeed(by: 5) }
-
-                Spacer(minLength: 8)
-
-                iconButton("textformat.size.smaller", help: "Smaller text") { manager.changeFontSize(by: -2) }
-                iconButton("textformat.size.larger", help: "Bigger text") { manager.changeFontSize(by: 2) }
-                iconButton("doc.on.clipboard", help: "Paste script from clipboard") { manager.pasteFromClipboard() }
-
-                Text(timeLeftText)
-                    .font(.system(size: 11))
-                    .monospacedDigit()
-                    .foregroundStyle(.gray)
-                    .padding(.leading, 6)
+                label(clock(manager.elapsed))
+                    .foregroundStyle(isRunning ? .white : .gray)
             }
+            .help("How long you've been talking")
 
-            GeometryReader { geo in
-                Rectangle().fill(Color.white.opacity(0.1))
-                    .overlay(alignment: .leading) {
-                        Rectangle().fill(Color.white.opacity(0.45))
-                            .frame(width: geo.size.width * manager.progress)
-                    }
-            }
-            .frame(height: 1)
+            label("· " + clock(manager.timeLeft) + " left")
+                .padding(.leading, 4)
+                .help("Time left at this speed")
         }
     }
 
-    private var timeLeftText: String {
-        let s = Int(manager.timeLeft.rounded())
+    private func label(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.gray)
+    }
+
+    private func clock(_ seconds: TimeInterval) -> String {
+        let s = max(0, Int(seconds.rounded()))
         return String(format: "%d:%02d", s / 60, s % 60)
     }
 
@@ -158,10 +173,31 @@ struct TeleprompterView: View {
             Image(systemName: icon)
                 .font(.system(size: 11))
                 .foregroundStyle(.gray)
-                .frame(width: 24, height: 22)
+                .frame(width: 26, height: 22)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
         .help(help)
+    }
+
+    // MARK: Scroll by hand
+
+    private func installScrollMonitor() {
+        guard scrollMonitor == nil else { return }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            let scale: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 10
+            MainActor.assumeIsolated {
+                TeleprompterManager.shared.scroll(by: -event.scrollingDeltaY * scale)
+            }
+            // Swallow it so the notch's scroll gestures don't also react
+            return nil
+        }
+    }
+
+    private func removeScrollMonitor() {
+        if let monitor = scrollMonitor {
+            NSEvent.removeMonitor(monitor)
+            scrollMonitor = nil
+        }
     }
 }

@@ -17,10 +17,17 @@ final class TeleprompterManager: ObservableObject {
 
     @Published private(set) var isPlaying = false
     @Published var offset: CGFloat = 0
+    /// Time spent scrolling since the last restart: how long you've been talking.
+    @Published private(set) var elapsed: TimeInterval = 0
 
     /// Height of the rendered script and of one line, reported by TeleprompterView.
     var contentHeight: CGFloat = 1
     var lineHeight: CGFloat = 20
+
+    /// True for a moment after each hand scroll, so the notch's own
+    /// scroll-to-close gesture doesn't shut it mid-scroll.
+    private var isScrollingByHand = false
+    private var handScrollEnd: Task<Void, Never>?
 
     private var timer: Timer?
     private var lastTick: CFTimeInterval?
@@ -31,7 +38,7 @@ final class TeleprompterManager: ObservableObject {
 
     /// While true, BoringViewModel.close() leaves the notch open.
     var holdsNotchOpen: Bool {
-        isPlaying && Defaults[.teleprompterKeepOpen]
+        (isPlaying && Defaults[.teleprompterKeepOpen]) || isScrollingByHand
     }
 
     var wordCount: Int {
@@ -78,11 +85,24 @@ final class TeleprompterManager: ObservableObject {
     func restart() {
         pause()
         offset = 0
+        elapsed = 0
     }
 
     /// Jump by a number of lines (negative goes back).
     func nudge(lines: Int) {
         offset = min(maxOffset, max(0, offset + CGFloat(lines) * lineHeight))
+    }
+
+    /// Move the text by hand, e.g. from the trackpad or mouse wheel.
+    func scroll(by points: CGFloat) {
+        offset = min(maxOffset, max(0, offset + points))
+        isScrollingByHand = true
+        handScrollEnd?.cancel()
+        handScrollEnd = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            self?.isScrollingByHand = false
+        }
     }
 
     func changeSpeed(by delta: Double) {
@@ -125,6 +145,7 @@ final class TeleprompterManager: ObservableObject {
         let now = CACurrentMediaTime()
         let dt = lastTick.map { min(0.1, now - $0) } ?? 0
         lastTick = now
+        elapsed += dt
 
         let words = max(1, wordCount)
         let pointsPerWord = contentHeight / CGFloat(words)

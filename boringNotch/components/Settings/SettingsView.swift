@@ -1747,6 +1747,10 @@ struct Shortcuts: View {
             }
             Section {
                 KeyboardShortcuts.Recorder("Play / Pause:", name: .teleprompterPlayPause)
+                KeyboardShortcuts.Recorder("Faster:", name: .teleprompterFaster)
+                KeyboardShortcuts.Recorder("Slower:", name: .teleprompterSlower)
+                KeyboardShortcuts.Recorder("Jump back:", name: .teleprompterBack)
+                KeyboardShortcuts.Recorder("Jump ahead:", name: .teleprompterAhead)
             } header: {
                 Text("Teleprompter")
             } footer: {

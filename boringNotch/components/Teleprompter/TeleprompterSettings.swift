@@ -44,6 +44,9 @@ struct TeleprompterSettings: View {
                     Text("\(wordCount) words · about \(durationText) at \(Int(wpm)) wpm")
                         .foregroundStyle(.secondary)
                     Spacer()
+                    Button("Back to the start") {
+                        TeleprompterManager.shared.restart()
+                    }
                     Button("Paste from clipboard") {
                         TeleprompterManager.shared.pasteFromClipboard()
                     }
@@ -81,10 +84,14 @@ struct TeleprompterSettings: View {
 
             Section {
                 KeyboardShortcuts.Recorder("Play / Pause:", name: .teleprompterPlayPause)
+                KeyboardShortcuts.Recorder("Faster:", name: .teleprompterFaster)
+                KeyboardShortcuts.Recorder("Slower:", name: .teleprompterSlower)
+                KeyboardShortcuts.Recorder("Jump back:", name: .teleprompterBack)
+                KeyboardShortcuts.Recorder("Jump ahead:", name: .teleprompterAhead)
             } header: {
-                Text("Shortcut")
+                Text("Shortcuts")
             } footer: {
-                Text("Works from any app, so you can keep your slides in front and still start or pause the script.")
+                Text("These work from any app, so your slides can stay in front. You can also scroll the text with the trackpad while the notch is open.")
                     .multilineTextAlignment(.trailing)
                     .foregroundStyle(.secondary)
                     .font(.caption)

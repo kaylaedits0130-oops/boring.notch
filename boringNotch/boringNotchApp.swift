@@ -378,6 +378,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        let teleprompterActions: [(KeyboardShortcuts.Name, @MainActor () -> Void)] = [
+            (.teleprompterFaster, { TeleprompterManager.shared.changeSpeed(by: 10) }),
+            (.teleprompterSlower, { TeleprompterManager.shared.changeSpeed(by: -10) }),
+            (.teleprompterBack, { TeleprompterManager.shared.nudge(lines: -2) }),
+            (.teleprompterAhead, { TeleprompterManager.shared.nudge(lines: 2) })
+        ]
+        for (name, action) in teleprompterActions {
+            KeyboardShortcuts.onKeyDown(for: name) {
+                Task { @MainActor in
+                    guard Defaults[.teleprompterEnabled] else { return }
+                    action()
+                }
+            }
+        }
+
         KeyboardShortcuts.onKeyDown(for: .toggleNotchOpen) { [weak self] in
             Task { [weak self] in
                 guard let self = self else { return }

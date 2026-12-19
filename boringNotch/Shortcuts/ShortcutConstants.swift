@@ -16,4 +16,8 @@ extension KeyboardShortcuts.Name {
     static let toggleSneakPeek = Self("toggleSneakPeek", default: .init(.h, modifiers: [.command, .shift]))
     static let toggleNotchOpen = Self("toggleNotchOpen", default: .init(.i, modifiers: [.command, .shift]))
     static let teleprompterPlayPause = Self("teleprompterPlayPause", default: .init(.p, modifiers: [.command, .shift, .option]))
+    static let teleprompterFaster = Self("teleprompterFaster", default: .init(.upArrow, modifiers: [.command, .shift, .option]))
+    static let teleprompterSlower = Self("teleprompterSlower", default: .init(.downArrow, modifiers: [.command, .shift, .option]))
+    static let teleprompterBack = Self("teleprompterBack", default: .init(.leftArrow, modifiers: [.command, .shift, .option]))
+    static let teleprompterAhead = Self("teleprompterAhead", default: .init(.rightArrow, modifiers: [.command, .shift, .option]))
 }
