@@ -14,6 +14,7 @@ struct TeleprompterSettings: View {
     @Default(.teleprompterScript) var script
     @Default(.teleprompterWPM) var wpm
     @Default(.teleprompterFontSize) var fontSize
+    @Default(.teleprompterGoal) var goal
 
     private var wordCount: Int { TeleprompterManager.words(in: script) }
 
@@ -60,12 +61,25 @@ struct TeleprompterSettings: View {
             }
 
             Section {
-                Slider(value: $wpm, in: 60...220, step: 5) {
+                Stepper(value: $goal, in: 0...3600, step: 30) {
+                    Text(goal == 0 ? "Time goal: off" : "Time goal: \(goal / 60):" + String(format: "%02d", goal % 60))
+                }
+                Text(goal == 0
+                     ? "Set how long your talk should be and the speed is chosen so you finish right on time. The timer then counts down and turns red if you go over."
+                     : "Speed is set to fit your script into this time. The timer counts down and turns red if you go over.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Time goal")
+            }
+
+            Section {
+                Slider(value: $wpm, in: 40...260, step: 5) {
                     Text("Reading speed")
                 } minimumValueLabel: {
-                    Text("60")
+                    Text("40")
                 } maximumValueLabel: {
-                    Text("220")
+                    Text("260")
                 }
                 Text("\(Int(wpm)) words per minute. Most people speak at 120–150 when presenting.")
                     .font(.caption)
@@ -99,5 +113,7 @@ struct TeleprompterSettings: View {
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("Teleprompter")
+        .onChange(of: goal) { TeleprompterManager.shared.fitSpeedToGoal() }
+        .onChange(of: script) { TeleprompterManager.shared.fitSpeedToGoal() }
     }
 }

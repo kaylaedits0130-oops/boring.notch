@@ -59,6 +59,22 @@ final class TeleprompterManager: ObservableObject {
         return Double(wordCount) * (1 - progress) / wpm * 60
     }
 
+    /// Seconds left before the time goal (negative once over), or nil with no goal.
+    var goalRemaining: TimeInterval? {
+        let goal = Defaults[.teleprompterGoal]
+        return goal > 0 ? TimeInterval(goal) - elapsed : nil
+    }
+
+    /// Set the reading speed so the whole script takes the time goal.
+    func fitSpeedToGoal() {
+        let goal = Defaults[.teleprompterGoal]
+        let words = wordCount
+        guard goal > 0, words > 0 else { return }
+        let wpm = Double(words) / (Double(goal) / 60)
+        Defaults[.teleprompterWPM] = min(260, max(40, (wpm / 5).rounded() * 5))
+        objectWillChange.send()
+    }
+
     static func words(in text: String) -> Int {
         text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
     }
@@ -124,6 +140,7 @@ final class TeleprompterManager: ObservableObject {
         guard let text = NSPasteboard.general.string(forType: .string),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         Defaults[.teleprompterScript] = text
+        fitSpeedToGoal()
         restart()
     }
 

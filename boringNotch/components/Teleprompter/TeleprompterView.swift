@@ -141,18 +141,31 @@ struct TeleprompterView: View {
 
             Spacer(minLength: 8)
 
-            HStack(spacing: 4) {
-                Image(systemName: "timer")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.gray)
-                label(clock(manager.elapsed))
-                    .foregroundStyle(isRunning ? .white : .gray)
-            }
-            .help("How long you've been talking")
+            if let remaining = manager.goalRemaining {
+                // Time goal set: count down to it, red once over
+                HStack(spacing: 4) {
+                    Image(systemName: "timer")
+                        .font(.system(size: 10))
+                    Text(remaining >= 0 ? clock(remaining) + " left" : clock(-remaining) + " over")
+                        .font(.system(size: 11, design: .rounded))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(remaining < 0 ? Color.red : (isRunning ? .white : .gray))
+                .help("Time left before your time goal")
+            } else {
+                HStack(spacing: 4) {
+                    Image(systemName: "timer")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.gray)
+                    label(clock(manager.elapsed))
+                        .foregroundStyle(isRunning ? .white : .gray)
+                }
+                .help("How long you've been talking")
 
-            label("· " + clock(manager.timeLeft) + " left")
-                .padding(.leading, 4)
-                .help("Time left at this speed")
+                label("· " + clock(manager.timeLeft) + " left")
+                    .padding(.leading, 4)
+                    .help("Time left at this speed")
+            }
 
             Spacer(minLength: 8)
 
