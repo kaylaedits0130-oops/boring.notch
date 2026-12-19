@@ -153,6 +153,12 @@ struct TeleprompterView: View {
             label("· " + clock(manager.timeLeft) + " left")
                 .padding(.leading, 4)
                 .help("Time left at this speed")
+
+            Spacer(minLength: 8)
+
+            Text("made by kp")
+                .font(.system(size: 9, design: .rounded))
+                .foregroundStyle(.gray.opacity(0.6))
         }
     }
 
