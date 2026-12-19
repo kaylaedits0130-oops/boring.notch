@@ -202,6 +202,10 @@ class BoringViewModel: NSObject, ObservableObject {
         if SharingStateManager.shared.preventNotchClose {
             return
         }
+        // Keep the notch open while the teleprompter is scrolling (can be turned off in Settings)
+        if TeleprompterManager.shared.holdsNotchOpen {
+            return
+        }
         self.notchSize = getClosedNotchSize(screenUUID: self.screenUUID)
         self.closedNotchSize = self.notchSize
         self.notchState = .closed
@@ -213,6 +217,8 @@ class BoringViewModel: NSObject, ObservableObject {
         // Otherwise, if the user has not enabled openLastShelfByDefault, set the view to home
     if !ShelfStateViewModel.shared.isEmpty && Defaults[.openShelfByDefault] {
             coordinator.currentView = .shelf
+        } else if coordinator.currentView == .teleprompter && Defaults[.teleprompterEnabled] {
+            // Stay on the teleprompter between hovers so the script is right there mid-presentation
         } else if !coordinator.openLastTabByDefault {
             coordinator.currentView = .home
         }

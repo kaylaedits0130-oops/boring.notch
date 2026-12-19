@@ -171,6 +171,14 @@ extension Defaults.Keys {
     static let autoRemoveShelfItems = Key<Bool>("autoRemoveShelfItems", default: false)
     static let expandedDragDetection = Key<Bool>("expandedDragDetection", default: true)
     
+    // MARK: Teleprompter
+    static let teleprompterEnabled = Key<Bool>("teleprompterEnabled", default: true)
+    static let teleprompterScript = Key<String>("teleprompterScript", default: "")
+    static let teleprompterWPM = Key<Double>("teleprompterWPM", default: 130)
+    static let teleprompterFontSize = Key<Double>("teleprompterFontSize", default: 22)
+    static let teleprompterKeepOpen = Key<Bool>("teleprompterKeepOpen", default: true)
+    static let teleprompterCountdown = Key<Int>("teleprompterCountdown", default: 3)
+
     // MARK: Calendar
     static let calendarSelectionState = Key<CalendarSelectionState>("calendarSelectionState", default: .all)
     static let hideAllDayEvents = Key<Bool>("hideAllDayEvents", default: false)

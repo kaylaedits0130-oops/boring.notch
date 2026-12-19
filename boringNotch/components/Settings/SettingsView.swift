@@ -51,6 +51,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Shelf") {
                     Label("Shelf", systemImage: "books.vertical")
                 }
+                NavigationLink(value: "Teleprompter") {
+                    Label("Teleprompter", systemImage: "text.alignleft")
+                }
                 NavigationLink(value: "Shortcuts") {
                     Label("Shortcuts", systemImage: "keyboard")
                 }
@@ -85,6 +88,8 @@ struct SettingsView: View {
                     Charge()
                 case "Shelf":
                     Shelf()
+                case "Teleprompter":
+                    TeleprompterSettings()
                 case "Shortcuts":
                     Shortcuts()
                 case "Extensions":
@@ -1739,6 +1744,16 @@ struct Shortcuts: View {
             }
             Section {
                 KeyboardShortcuts.Recorder("Toggle Notch Open:", name: .toggleNotchOpen)
+            }
+            Section {
+                KeyboardShortcuts.Recorder("Play / Pause:", name: .teleprompterPlayPause)
+            } header: {
+                Text("Teleprompter")
+            } footer: {
+                Text("Works while Keynote, Slides or PowerPoint is in front, so you never have to click the notch mid-talk.")
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
             }
         }
         .accentColor(.effectiveAccent)

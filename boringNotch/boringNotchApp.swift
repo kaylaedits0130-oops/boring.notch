@@ -365,6 +365,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        KeyboardShortcuts.onKeyDown(for: .teleprompterPlayPause) { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self = self, Defaults[.teleprompterEnabled] else { return }
+                self.closeNotchTask?.cancel()
+                self.closeNotchTask = nil
+                self.coordinator.currentView = .teleprompter
+                if self.vm.notchState == .closed {
+                    self.vm.open()
+                }
+                TeleprompterManager.shared.toggle()
+            }
+        }
+
         KeyboardShortcuts.onKeyDown(for: .toggleNotchOpen) { [weak self] in
             Task { [weak self] in
                 guard let self = self else { return }
